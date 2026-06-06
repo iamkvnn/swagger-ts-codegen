@@ -1,14 +1,24 @@
 {
   "name": "@iamkvnn/swagger-ts-codegen",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Generate TypeScript types and Axios services from OpenAPI/Swagger specs",
   "main": "src/index.js",
   "bin": {
     "swagger-ts-codegen": "./src/cli.js"
   },
+  "files": [
+    "src"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "start": "node src/cli.js",
     "example": "node src/cli.js --input example/cinx-api.json --output example/generated --enum union --params object"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/iamkvnn/swagger-ts-codegen.git"
   },
   "keywords": [
     "swagger",
@@ -17,8 +27,16 @@
     "typescript",
     "axios"
   ],
+  "author": "iamkvnn",
   "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/iamkvnn/swagger-ts-codegen/issues"
+  },
+  "homepage": "https://github.com/iamkvnn/swagger-ts-codegen#readme",
   "dependencies": {
     "js-yaml": "^4.2.0"
+  },
+  "engines": {
+    "node": ">=14.0.0"
   }
 }

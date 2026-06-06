@@ -12,12 +12,12 @@ const VALID_SERVICE_KEYS = new Set([
   'name', 'input', 'output', 'outputDir',
   'typesDir', 'servicesDir',
   'typesImport', 'sharedImport',
-  'serviceFilename',
+  'serviceFilename', 'typesFilename', 'sharedFilename',
   'prefix',
   'includeTags', 'excludeTags',
   'enumStyle', 'paramsStyle',
   'axiosImport', 'axiosClientName', 'axiosClientImport',
-  'dryRun',
+  'dryRun', 'tsNoCheck',
 ]);
 
 function validateService(svc, idx) {
@@ -32,6 +32,9 @@ function validateService(svc, idx) {
   }
   if (svc.paramsStyle && !['object', 'individual'].includes(svc.paramsStyle)) {
     throw new Error(`Config services[${idx}] ("${svc.name}"): paramsStyle must be "object" or "individual"`);
+  }
+  if (svc.tsNoCheck !== undefined && typeof svc.tsNoCheck !== 'boolean') {
+    throw new Error(`Config services[${idx}] ("${svc.name}"): tsNoCheck must be a boolean`);
   }
 }
 

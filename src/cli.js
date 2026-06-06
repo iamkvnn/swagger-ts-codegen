@@ -45,6 +45,9 @@ ${bold('OUTPUT')}
   ${col('yellow', '--services-dir')} <dir>        Output folder for service file(s)      ${col('gray', '[--output value]')}
   ${col('yellow', '--service-filename')} <name>   Service filename — use {tag} to split  ${col('gray', '[apiService.ts]')}
                                e.g. ${col('gray', '"apiService.ts"')} or ${col('gray', '"{tag}.service.ts"')}
+  ${col('yellow', '--types-filename')} <name>     Types filename                         ${col('gray', '[types.ts]')}
+  ${col('yellow', '--shared-filename')} <name>    Shared types filename                  ${col('gray', '[shared.ts]')}
+  ${col('yellow', '--ts-nocheck')}               Prepend // @ts-nocheck & eslint-disable to files
 
 ${bold('IMPORT PATHS')}
   ${col('yellow', '--types-import')}  <path>       Import path for types in service file  ${col('gray', '[auto-computed]')}
@@ -115,6 +118,8 @@ function parseArgs(argv) {
     output: './generated',
     typesDir: null,
     servicesDir: null,
+    typesFilename: 'types.ts',
+    sharedFilename: 'shared.ts',
     typesImport: null,
     sharedImport: null,
     serviceFilename: 'apiService.ts',
@@ -130,6 +135,7 @@ function parseArgs(argv) {
     axiosImport: null,
     axiosClientName: 'apiClient',
     axiosClientImport: 'named',
+    tsNoCheck: false,
   };
 
   for (let i = 0; i < args.length; i++) {
@@ -176,6 +182,17 @@ function parseArgs(argv) {
       case '--service-filename':
         if (!hasNext) die('--service-filename requires a value');
         result.serviceFilename = next; i++; break;
+
+      case '--types-filename':
+        if (!hasNext) die('--types-filename requires a value');
+        result.typesFilename = next; i++; break;
+
+      case '--shared-filename':
+        if (!hasNext) die('--shared-filename requires a value');
+        result.sharedFilename = next; i++; break;
+
+      case '--ts-nocheck': case '--tsNoCheck':
+        result.tsNoCheck = true; break;
 
       case '--prefix':
         if (!hasNext) die('--prefix requires a value');
@@ -292,6 +309,8 @@ function buildOpts(args) {
     outputDir:       args.output,
     typesDir:        args.typesDir,
     servicesDir:     args.servicesDir,
+    typesFilename:   args.typesFilename,
+    sharedFilename:  args.sharedFilename,
     typesImport:     args.typesImport,
     sharedImport:    args.sharedImport,
     serviceFilename: args.serviceFilename,
@@ -304,6 +323,7 @@ function buildOpts(args) {
     axiosImport:     args.axiosImport,
     axiosClientName: args.axiosClientName,
     axiosClientImport: args.axiosClientImport,
+    tsNoCheck:       args.tsNoCheck,
   };
 }
 
@@ -340,6 +360,11 @@ function printHeader(args) {
   console.log(`  ${col('gray', 'Enums   ')} ${col('magenta', args.enumStyle)}`);
   console.log(`  ${col('gray', 'Params  ')} ${col('magenta', args.paramsStyle)}`);
   console.log(`  ${col('gray', 'Svc file')} ${col('magenta', args.serviceFilename)}`);
+  console.log(`  ${col('gray', 'Types file')} ${col('magenta', args.typesFilename)}`);
+  console.log(`  ${col('gray', 'Shared file')} ${col('magenta', args.sharedFilename)}`);
+  if (args.tsNoCheck) {
+    console.log(`  ${col('gray', 'TS NoCheck')} ${col('yellow', 'enabled')}`);
+  }
 
   if (args.axiosImport) {
     console.log(`  ${col('gray', 'Axios   ')} ${col('magenta', args.axiosClientImport)} import ${col('cyan', args.axiosClientName)} from ${args.axiosImport}`);

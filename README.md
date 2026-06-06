@@ -70,9 +70,12 @@ Mỗi lần generate tạo ra tối đa 3 loại file:
 | Flag | Short | Mô tả | Mặc định |
 |------|-------|--------|----------|
 | `--output` | `-o` | Thư mục output dự phòng cho tất cả file | `./generated` |
-| `--types-dir` | | Thư mục riêng cho `types.ts` và `shared.ts` | giá trị `--output` |
+| `--types-dir` | | Thư mục riêng cho file types | giá trị `--output` |
 | `--services-dir` | | Thư mục riêng cho file service | giá trị `--output` |
 | `--service-filename` | | Tên file service. Dùng `{tag}` để tách thành nhiều file | `apiService.ts` |
+| `--types-filename` | | Tên file types (ví dụ: `auth-types.ts`) | `types.ts` |
+| `--shared-filename` | | Tên file shared types | `shared.ts` |
+| `--ts-nocheck` | | Thêm comment `// @ts-nocheck` và `/* eslint-disable */` ở đầu các file | _không_ |
 
 **Ví dụ `--service-filename`:**
 ```bash
@@ -295,10 +298,12 @@ Khi project có nhiều microservice, dùng `codegen.config.json` để quản l
 | `name` | ✅ | Tên định danh service (dùng với `--only`) |
 | `input` | ✅ | File path hoặc URL đến OpenAPI spec |
 | `output` | | Thư mục output dự phòng |
-| `typesDir` | | Thư mục cho `types.ts` và `shared.ts` |
+| `typesDir` | | Thư mục cho file types |
 | `servicesDir` | | Thư mục cho file service |
-| `typesImport` | | Custom import path cho `types.ts` |
-| `sharedImport` | | Custom import path cho `shared.ts` |
+| `typesFilename` | | Tên file types |
+| `sharedFilename` | | Tên file shared types |
+| `typesImport` | | Custom import path cho file types |
+| `sharedImport` | | Custom import path cho file shared |
 | `serviceFilename` | | Tên file service (hỗ trợ `{tag}`) |
 | `prefix` | | Prefix cho type names |
 | `includeTags` | | Mảng tag cần generate |
@@ -308,6 +313,7 @@ Khi project có nhiều microservice, dùng `codegen.config.json` để quản l
 | `axiosImport` | | Custom axios client import path |
 | `axiosClientName` | | Tên biến axios client |
 | `axiosClientImport` | | `"named"` hoặc `"default"` |
+| `tsNoCheck` | | Boolean. Nếu `true`, thêm disable type-checking vào đầu file |
 
 ### Chạy config
 
@@ -369,6 +375,51 @@ node src/cli.js -i http://cart-service/v3/api-docs -o src/generated/cart --prefi
 
 ---
 
+### Gộp tất cả services và types vào chung folder (Flat folder layout)
+
+Khi có nhiều microservice và bạn muốn tất cả các file code services được gen nằm chung trong thư mục `src/services`, còn tất cả các file types nằm chung trong thư mục `src/types` mà không bị ghi đè hay tạo thêm thư mục con, bạn chỉ định cụ thể các thuộc tính `typesFilename`, `sharedFilename`, và `serviceFilename` trong `codegen.config.json` như sau:
+
+```json
+{
+  "services": [
+    {
+      "name": "auth",
+      "input": "https://api.example.com/v3/api-docs/auth",
+      "typesDir": "src/types",
+      "servicesDir": "src/services",
+      "typesFilename": "auth.types.ts",
+      "sharedFilename": "auth.shared.ts",
+      "serviceFilename": "auth.service.ts"
+    },
+    {
+      "name": "user",
+      "input": "https://api.example.com/v3/api-docs/user",
+      "typesDir": "src/types",
+      "servicesDir": "src/services",
+      "typesFilename": "user.types.ts",
+      "sharedFilename": "user.shared.ts",
+      "serviceFilename": "user.service.ts"
+    }
+  ]
+}
+```
+
+**Kết quả cấu trúc:**
+```
+src/
+├── services/
+│   ├── auth.service.ts
+│   └── user.service.ts
+└── types/
+    ├── auth.types.ts
+    ├── auth.shared.ts
+    ├── user.types.ts
+    └── user.shared.ts
+```
+*Lưu ý: Bộ sinh code sẽ tự động tính toán relative imports động (ví dụ: trong `auth.service.ts` sẽ import từ `../types/auth.shared` và `../types/auth.types`) mà không cần khai báo `typesImport` hay `sharedImport` thủ công.*
+
+---
+
 ## Programmatic API
 
 ```js
@@ -383,6 +434,8 @@ const result = await generate('http://localhost:8080/v3/api-docs', {
   includeTags: ['cart'],     // [] = tất cả
   excludeTags: [],
   serviceFilename: 'apiService.ts',  // hoặc '{tag}.service.ts'
+  typesFilename: 'types.ts',         // tên file concrete types
+  sharedFilename: 'shared.ts',       // tên file generic types
   typesDir: null,            // null = dùng outputDir
   servicesDir: null,
   typesImport: null,         // null = tự tính
@@ -391,6 +444,7 @@ const result = await generate('http://localhost:8080/v3/api-docs', {
   axiosImport: null,         // null = tự generate axios setup
   axiosClientName: 'apiClient',
   axiosClientImport: 'named',
+  tsNoCheck: false,          // nếu true, chèn comment disabling check TS/eslint lên đầu file
 });
 
 // result.shared  — nội dung shared.ts

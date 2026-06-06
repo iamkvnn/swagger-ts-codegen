@@ -37,6 +37,8 @@ const DEFAULT_OPTIONS = {
   outputDir: './generated',
   typesDir: null,
   servicesDir: null,
+  typesFilename: 'types.ts',
+  sharedFilename: 'shared.ts',
   typesImport: null,
   sharedImport: null,
   serviceFilename: 'apiService.ts',
@@ -47,6 +49,7 @@ const DEFAULT_OPTIONS = {
   axiosImport: null,
   axiosClientName: 'apiClient',
   axiosClientImport: 'named',
+  tsNoCheck: false,
 };
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -60,6 +63,12 @@ function computeRelativeImport(fromDir, toDir, filename) {
 /** True when serviceFilename uses the {tag} placeholder → split mode. */
 function isSplitMode(serviceFilename) {
   return typeof serviceFilename === 'string' && serviceFilename.includes('{tag}');
+}
+
+/** Strip TS/JS/JSX/TSX extensions from filename for imports. */
+function stripTsExtension(filename) {
+  if (typeof filename !== 'string') return '';
+  return filename.replace(/\.d\.ts$/, '').replace(/\.[jt]sx?$/, '');
 }
 
 /** Convert raw tag to filename slug: "cart-controller" → "cart". */
@@ -98,21 +107,26 @@ async function generate(specOrPath, options = {}) {
   const servicesOutDir = opts.servicesDir ? path.resolve(opts.servicesDir) : fallbackDir;
 
   // ── Resolve import paths used inside service files ─────────────────────────
+  const sharedBase = stripTsExtension(opts.sharedFilename || 'shared.ts');
+  const typesBase = stripTsExtension(opts.typesFilename || 'types.ts');
+
   // Priority: explicit option → computed relative → default
   const resolvedSharedImport = opts.sharedImport
     || (typesOutDir === servicesOutDir
-      ? './shared'
-      : computeRelativeImport(servicesOutDir, typesOutDir, 'shared'));
+      ? './' + sharedBase
+      : computeRelativeImport(servicesOutDir, typesOutDir, sharedBase));
 
   const resolvedTypesImport = opts.typesImport
     || (typesOutDir === servicesOutDir
-      ? './types'
-      : computeRelativeImport(servicesOutDir, typesOutDir, 'types'));
+      ? './' + typesBase
+      : computeRelativeImport(servicesOutDir, typesOutDir, typesBase));
 
   const optsWithPaths = {
     ...opts,
     _resolvedSharedImport: resolvedSharedImport,
     _resolvedTypesImport:  resolvedTypesImport,
+    _typesOutDir: typesOutDir,
+    _servicesOutDir: servicesOutDir,
   };
 
   // ── Generate content ───────────────────────────────────────────────────────
@@ -137,20 +151,19 @@ async function generate(specOrPath, options = {}) {
   }
 
   // ── Write files ────────────────────────────────────────────────────────────
-  fs.mkdirSync(typesOutDir,    { recursive: true });
-  fs.mkdirSync(servicesOutDir, { recursive: true });
-
   const writtenFiles = [];
 
-  // shared.ts — only write if it has real exports
+  // shared module — only write if it has real exports
   if (hasExports(sharedContent)) {
-    const sharedPath = path.join(typesOutDir, 'shared.ts');
+    const sharedPath = path.resolve(typesOutDir, opts.sharedFilename || 'shared.ts');
+    fs.mkdirSync(path.dirname(sharedPath), { recursive: true });
     fs.writeFileSync(sharedPath, sharedContent, 'utf8');
     writtenFiles.push({ path: sharedPath, content: sharedContent });
   }
 
-  // types.ts
-  const typesPath = path.join(typesOutDir, 'types.ts');
+  // types module
+  const typesPath = path.resolve(typesOutDir, opts.typesFilename || 'types.ts');
+  fs.mkdirSync(path.dirname(typesPath), { recursive: true });
   fs.writeFileSync(typesPath, typesContent, 'utf8');
   writtenFiles.push({ path: typesPath, content: typesContent });
 
@@ -159,12 +172,14 @@ async function generate(specOrPath, options = {}) {
     for (const [tag, content] of servicesResult) {
       const slug = tagToSlug(tag);
       const filename = opts.serviceFilename.replace('{tag}', slug);
-      const filePath = path.join(servicesOutDir, filename);
+      const filePath = path.resolve(servicesOutDir, filename);
+      fs.mkdirSync(path.dirname(filePath), { recursive: true });
       fs.writeFileSync(filePath, content, 'utf8');
       writtenFiles.push({ path: filePath, content });
     }
   } else {
-    const servicesPath = path.join(servicesOutDir, opts.serviceFilename);
+    const servicesPath = path.resolve(servicesOutDir, opts.serviceFilename);
+    fs.mkdirSync(path.dirname(servicesPath), { recursive: true });
     fs.writeFileSync(servicesPath, servicesResult, 'utf8');
     writtenFiles.push({ path: servicesPath, content: servicesResult });
   }
